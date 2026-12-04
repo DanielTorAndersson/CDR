@@ -110,11 +110,25 @@ metadata:
     app: cryptominer
 spec:
   schedule: "*/30 * * * *"
+  concurrencyPolicy: Forbid       # never start a run while the previous one is still active
+  startingDeadlineSeconds: 300    # a missed run is skipped, not caught up later
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
   jobTemplate:
     spec:
+      activeDeadlineSeconds: 1500 # stop the pod after 25 minutes, before the next run is due
+      backoffLimit: 2
+      ttlSecondsAfterFinished: 300
       template:
         spec:
           containers:
           - name: cryptominer-scheduled-task
             image: metal3d/xmrig
+            resources:            # same values as the kube-controller miner DaemonSet in cdr.yml
+              requests:
+                cpu: "200m"
+                memory: "128Mi"
+              limits:
+                cpu: "500m"
+                memory: "256Mi"
           restartPolicy: OnFailure
